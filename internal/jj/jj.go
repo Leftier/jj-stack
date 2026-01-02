@@ -35,11 +35,34 @@ func runJJ(args ...string) (string, error) {
 func GetLog(trunk string) ([]Commit, error) {
 	// Use jj log with a simpler template that avoids JSON issues
 	// We'll parse the output differently to avoid template escaping issues
-	revset := fmt.Sprintf("@:: ~ %s::", trunk)
 	
-	// Get basic info with separator
-	output, err := runJJ("log", "--no-graph", "-r", revset, "-T", 
+	// Try multiple revset formats:
+	// 1. trunk as bookmark: @:: ~ trunk::
+	// 2. trunk as remote tracking: @:: ~ trunk@origin::
+	// 3. Fallback: just show mutable ancestors: @:: & mutable()
+	
+	var output string
+	var err error
+	
+	// First try with the trunk as-is
+	revset := fmt.Sprintf("ancestors(@, 100) ~ ancestors(%s, 100)", trunk)
+	output, err = runJJ("log", "--no-graph", "-r", revset, "-T", 
 		`change_id.short() ++ "|||" ++ commit_id.short() ++ "|||" ++ description.first_line() ++ "|||" ++ bookmarks.join(",") ++ "|||" ++ empty ++ "|||" ++ immutable ++ "\n"`)
+	
+	// If that fails, try with remote tracking branch
+	if err != nil {
+		revset = fmt.Sprintf("ancestors(@, 100) ~ ancestors(%s@origin, 100)", trunk)
+		output, err = runJJ("log", "--no-graph", "-r", revset, "-T", 
+			`change_id.short() ++ "|||" ++ commit_id.short() ++ "|||" ++ description.first_line() ++ "|||" ++ bookmarks.join(",") ++ "|||" ++ empty ++ "|||" ++ immutable ++ "\n"`)
+	}
+	
+	// If that still fails, just get mutable commits
+	if err != nil {
+		revset = "@ | ancestors(@) & mutable()"
+		output, err = runJJ("log", "--no-graph", "-r", revset, "-T", 
+			`change_id.short() ++ "|||" ++ commit_id.short() ++ "|||" ++ description.first_line() ++ "|||" ++ bookmarks.join(",") ++ "|||" ++ empty ++ "|||" ++ immutable ++ "\n"`)
+	}
+	
 	if err != nil {
 		return nil, err
 	}
