@@ -2,7 +2,6 @@ package jj
 
 import (
 	"bytes"
-	"encoding/json"
 	"fmt"
 	"os/exec"
 	"strings"
@@ -50,11 +49,26 @@ func GetLog(trunk string) ([]Commit, error) {
 		if line == "" {
 			continue
 		}
-		var c Commit
-		if err := json.Unmarshal([]byte(line), &c); err != nil {
-			// Try to handle the line even if JSON parsing fails
+		
+		// Parse pipe-separated format: change_id|||commit_id|||description|||bookmarks|||empty|||immutable
+		parts := strings.Split(line, "|||")
+		if len(parts) < 6 {
 			continue
 		}
+		
+		c := Commit{
+			ChangeID:    strings.TrimSpace(parts[0]),
+			CommitID:    strings.TrimSpace(parts[1]),
+			Description: strings.TrimSpace(parts[2]),
+			Empty:       strings.TrimSpace(parts[4]) == "true",
+			Immutable:   strings.TrimSpace(parts[5]) == "true",
+		}
+		
+		// Parse bookmarks (comma-separated)
+		if bookmarkStr := strings.TrimSpace(parts[3]); bookmarkStr != "" {
+			c.Bookmarks = strings.Split(bookmarkStr, ",")
+		}
+		
 		// Skip empty and immutable commits
 		if c.Empty || c.Immutable {
 			continue
