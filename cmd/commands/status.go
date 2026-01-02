@@ -6,9 +6,9 @@ import (
 	"text/tabwriter"
 
 	"github.com/spf13/cobra"
-	"github.com/user/jj-stack/internal/bitbucket"
-	"github.com/user/jj-stack/internal/config"
-	"github.com/user/jj-stack/internal/stack"
+	"github.com/leftier/jj-stack/internal/bitbucket"
+	"github.com/leftier/jj-stack/internal/config"
+	"github.com/leftier/jj-stack/internal/stack"
 )
 
 var statusCmd = &cobra.Command{

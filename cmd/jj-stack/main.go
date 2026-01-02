@@ -1,7 +1,7 @@
 package main
 
 import (
-	"github.com/user/jj-stack/cmd/commands"
+	"github.com/leftier/jj-stack/cmd/commands"
 )
 
 func main() {

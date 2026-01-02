@@ -1,7 +1,7 @@
 package stack
 
 import (
-	"github.com/user/jj-stack/internal/jj"
+	"github.com/leftier/jj-stack/internal/jj"
 )
 
 // Status represents the state of a PR

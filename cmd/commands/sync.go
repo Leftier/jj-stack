@@ -4,8 +4,8 @@ import (
 	"fmt"
 
 	"github.com/spf13/cobra"
-	"github.com/user/jj-stack/internal/config"
-	"github.com/user/jj-stack/internal/jj"
+	"github.com/leftier/jj-stack/internal/config"
+	"github.com/leftier/jj-stack/internal/jj"
 )
 
 var syncCmd = &cobra.Command{

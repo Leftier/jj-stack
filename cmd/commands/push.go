@@ -8,11 +8,11 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/user/jj-stack/internal/bitbucket"
-	"github.com/user/jj-stack/internal/comment"
-	"github.com/user/jj-stack/internal/config"
-	"github.com/user/jj-stack/internal/jj"
-	"github.com/user/jj-stack/internal/stack"
+	"github.com/leftier/jj-stack/internal/bitbucket"
+	"github.com/leftier/jj-stack/internal/comment"
+	"github.com/leftier/jj-stack/internal/config"
+	"github.com/leftier/jj-stack/internal/jj"
+	"github.com/leftier/jj-stack/internal/stack"
 )
 
 var (

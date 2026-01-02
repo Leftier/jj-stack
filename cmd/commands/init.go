@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/user/jj-stack/internal/config"
+	"github.com/leftier/jj-stack/internal/config"
 )
 
 var initCmd = &cobra.Command{

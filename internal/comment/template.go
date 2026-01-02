@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/user/jj-stack/internal/stack"
+	"github.com/leftier/jj-stack/internal/stack"
 )
 
 // GenerateStackComment creates the markdown comment for PR stack status
@@ -66,7 +66,7 @@ func GenerateStackComment(s *stack.Stack, currentPosition int) string {
 	}
 
 	sb.WriteString("\n---\n")
-	sb.WriteString("_Updated by [jj-stack](https://github.com/user/jj-stack)_\n")
+	sb.WriteString("_Updated by [jj-stack](https://github.com/leftier/jj-stack)_\n")
 
 	return sb.String()
 }
