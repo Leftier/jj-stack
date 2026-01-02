@@ -34,12 +34,13 @@ func runJJ(args ...string) (string, error) {
 
 // GetLog returns the list of commits between @ and trunk
 func GetLog(trunk string) ([]Commit, error) {
-	// Use jj log with JSON template
-	// Get commits from current revision to trunk (exclusive)
-	template := `"{\"change_id\":\"" ++ change_id.short() ++ "\",\"commit_id\":\"" ++ commit_id.short() ++ "\",\"description\":\"" ++ description.first_line().escape() ++ "\",\"bookmarks\":" ++ bookmarks.map(|b| "\"" ++ b ++ "\"").join(",").surround("[", "]") ++ ",\"empty\":" ++ empty ++ ",\"immutable\":" ++ immutable ++ "}\n"`
-
+	// Use jj log with a simpler template that avoids JSON issues
+	// We'll parse the output differently to avoid template escaping issues
 	revset := fmt.Sprintf("@:: ~ %s::", trunk)
-	output, err := runJJ("log", "--no-graph", "-r", revset, "-T", template)
+	
+	// Get basic info with separator
+	output, err := runJJ("log", "--no-graph", "-r", revset, "-T", 
+		`change_id.short() ++ "|||" ++ commit_id.short() ++ "|||" ++ description.first_line() ++ "|||" ++ bookmarks.join(",") ++ "|||" ++ empty ++ "|||" ++ immutable ++ "\n"`)
 	if err != nil {
 		return nil, err
 	}
