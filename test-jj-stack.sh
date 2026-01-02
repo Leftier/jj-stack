@@ -5,9 +5,9 @@
 set -e
 
 # Configuration - UPDATE THESE
-BITBUCKET_URL="https://your-bitbucket.example.com"
-PROJECT_KEY="YOUR_PROJECT"
-REPO_SLUG="jj-stack-test"
+BITBUCKET_URL="https://bitbucket.agile.bns"
+PROJECT_KEY="~s1202923"  # Use ~username for personal repos
+REPO_SLUG="test"
 TEST_DIR="/tmp/jj-stack-test-$(date +%s)"
 
 # Colors
@@ -205,18 +205,24 @@ pause
 step 8 "Push branches to remote (preparing for PR creation)"  
 # ============================================================================
 
-echo "First, you need to add a Bitbucket remote."
+echo "Adding Bitbucket remote for your personal repo..."
 echo ""
-echo "If your Bitbucket repo exists, run:"
-echo "  git remote add origin https://your-bitbucket.example.com/scm/$PROJECT_KEY/$REPO_SLUG.git"
+
+# For user repos, the URL format is /scm/~username/repo.git
+REMOTE_URL="$BITBUCKET_URL/scm/${PROJECT_KEY}/${REPO_SLUG}.git"
+echo "Remote URL: $REMOTE_URL"
+
+if git remote get-url origin &> /dev/null; then
+    echo "Remote 'origin' already exists, updating..."
+    run git remote set-url origin "$REMOTE_URL"
+else
+    run git remote add origin "$REMOTE_URL"
+fi
+
 echo ""
-echo "Then push all branches:"
-echo "  jj git push --all"
-echo ""
-echo "Or use jj-stack push to create PRs:"
-echo "  jj-stack push"
-echo ""
-echo "(Skipping actual push since remote may not be configured)"
+echo "Pushing all bookmarks to remote..."
+run jj git push --all || echo "Push failed - check your BITBUCKET_TOKEN"
+
 pause
 
 # ============================================================================
