@@ -1,0 +1,11 @@
+# jj-stack Configuration Example
+# Copy to .jj-stack.toml in your repository root
+
+[bitbucket]
+base_url = "https://bitbucket.company.com"
+project = "MYPROJECT"
+repository = "myrepo"
+
+[defaults]
+trunk = "master"
+max_stack_size = 5

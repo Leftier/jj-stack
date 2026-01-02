@@ -1,0 +1,131 @@
+package jj
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"os/exec"
+	"strings"
+)
+
+// Commit represents a jj commit in the log
+type Commit struct {
+	ChangeID    string   `json:"change_id"`
+	CommitID    string   `json:"commit_id"`
+	Description string   `json:"description"`
+	Bookmarks   []string `json:"bookmarks"`
+	Empty       bool     `json:"empty"`
+	Immutable   bool     `json:"immutable"`
+}
+
+// runJJ executes a jj command and returns stdout
+func runJJ(args ...string) (string, error) {
+	cmd := exec.Command("jj", args...)
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout = &stdout
+	cmd.Stderr = &stderr
+
+	if err := cmd.Run(); err != nil {
+		return "", fmt.Errorf("jj %s failed: %s\n%s", strings.Join(args, " "), err, stderr.String())
+	}
+
+	return stdout.String(), nil
+}
+
+// GetLog returns the list of commits between @ and trunk
+func GetLog(trunk string) ([]Commit, error) {
+	// Use jj log with JSON template
+	// Get commits from current revision to trunk (exclusive)
+	template := `"{\"change_id\":\"" ++ change_id.short() ++ "\",\"commit_id\":\"" ++ commit_id.short() ++ "\",\"description\":\"" ++ description.first_line().escape() ++ "\",\"bookmarks\":" ++ bookmarks.map(|b| "\"" ++ b ++ "\"").join(",").surround("[", "]") ++ ",\"empty\":" ++ empty ++ ",\"immutable\":" ++ immutable ++ "}\n"`
+
+	revset := fmt.Sprintf("@:: ~ %s::", trunk)
+	output, err := runJJ("log", "--no-graph", "-r", revset, "-T", template)
+	if err != nil {
+		return nil, err
+	}
+
+	var commits []Commit
+	for _, line := range strings.Split(strings.TrimSpace(output), "\n") {
+		if line == "" {
+			continue
+		}
+		var c Commit
+		if err := json.Unmarshal([]byte(line), &c); err != nil {
+			// Try to handle the line even if JSON parsing fails
+			continue
+		}
+		// Skip empty and immutable commits
+		if c.Empty || c.Immutable {
+			continue
+		}
+		commits = append(commits, c)
+	}
+
+	// Reverse to get root→tip order
+	for i, j := 0, len(commits)-1; i < j; i, j = i+1, j-1 {
+		commits[i], commits[j] = commits[j], commits[i]
+	}
+
+	return commits, nil
+}
+
+// GetBookmarks returns all bookmarks
+func GetBookmarks() (map[string]string, error) {
+	output, err := runJJ("bookmark", "list", "--all")
+	if err != nil {
+		return nil, err
+	}
+
+	bookmarks := make(map[string]string)
+	for _, line := range strings.Split(output, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		// Parse bookmark output: "name: change_id commit_id"
+		parts := strings.SplitN(line, ":", 2)
+		if len(parts) == 2 {
+			name := strings.TrimSpace(parts[0])
+			// Extract change ID from the rest
+			rest := strings.Fields(strings.TrimSpace(parts[1]))
+			if len(rest) > 0 {
+				bookmarks[name] = rest[0]
+			}
+		}
+	}
+
+	return bookmarks, nil
+}
+
+// CreateBookmark creates a new bookmark at the given change
+func CreateBookmark(name, changeID string) error {
+	_, err := runJJ("bookmark", "create", name, "-r", changeID)
+	return err
+}
+
+// GitPush pushes all bookmarks to the remote
+func GitPush() error {
+	_, err := runJJ("git", "push", "--all")
+	return err
+}
+
+// GitFetch fetches from the remote
+func GitFetch() error {
+	_, err := runJJ("git", "fetch")
+	return err
+}
+
+// Rebase rebases the current stack onto the given destination
+func Rebase(dest string) error {
+	_, err := runJJ("rebase", "-d", dest)
+	return err
+}
+
+// GetCurrentChangeID returns the change ID of the current working copy
+func GetCurrentChangeID() (string, error) {
+	output, err := runJJ("log", "-r", "@", "--no-graph", "-T", "change_id.short()")
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(output), nil
+}
